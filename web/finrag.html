@@ -1,0 +1,653 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  />
+  <title>FinRAG · 公司资料检索</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f5f7fa;
+      color: #132e40;
+      font:
+        14px/1.65 "Microsoft YaHei",
+        "Noto Sans CJK SC",
+        sans-serif;
+    }
+    header {
+      background: white;
+      border-bottom: 1px solid #dee6ea;
+    }
+    main,
+    nav {
+      max-width: 1090px;
+      margin: auto;
+      padding: 0 25px;
+    }
+    nav,
+    .row,
+    .tools,
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    nav {
+      height: 72px;
+    }
+    .brand {
+      font: bold 24px Arial;
+      letter-spacing: -1px;
+      gap: 9px;
+    }
+    .right {
+      margin-left: auto;
+    }
+    a {
+      color: #376078;
+      text-decoration: none;
+    }
+    button,
+    select,
+    input {
+      font: inherit;
+      color: inherit;
+      border: 1px solid #dbe4eb;
+      border-radius: 9px;
+      background: white;
+      padding: 9px 13px;
+    }
+    button,
+    select,
+    summary {
+      cursor: pointer;
+    }
+    button:hover,
+    select:hover {
+      background: #f1faf9;
+      border-color: #58a9a4;
+    }
+    button:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+    button:focus-visible,
+    input:focus,
+    select:focus {
+      outline: 2px solid #269991;
+    }
+    #state {
+      border: 0;
+      background: #eff6f6;
+      font-size: 13px;
+      color: #226960;
+      padding: 6px 12px;
+      border-radius: 25px;
+    }
+    #state:before {
+      content: "";
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 100%;
+      margin-right: 8px;
+      background: #159880;
+    }
+    #state.warn:before {
+      background: #dd923a;
+    }
+    .banner {
+      position: relative;
+      overflow: hidden;
+      background: #103448;
+      color: white;
+      margin: 32px 0 0;
+      padding: 31px 37px 71px;
+      border-radius: 20px;
+    }
+    .banner svg {
+      position: absolute;
+      right: 0;
+      top: 0;
+      width: 60%;
+      height: 100%;
+      opacity: 0.85;
+    }
+    .banner div {
+      position: relative;
+    }
+    h1 {
+      margin: 6px 0;
+      font-size: 32px;
+      letter-spacing: 0.03em;
+    }
+    small {
+      font: 600 11px Arial;
+      letter-spacing: 0.17em;
+      color: #81dcd0;
+    }
+    .banner p {
+      margin: 0;
+      color: #c6dce5;
+    }
+    .panel,
+    article {
+      background: white;
+      border: 1px solid #dfe6ed;
+      border-radius: 15px;
+      padding: 23px;
+    }
+    .panel {
+      position: relative;
+      margin: -42px 28px 32px;
+      box-shadow: 0 8px 24px #193e5110;
+    }
+    .query {
+      flex: 1;
+      min-width: 0;
+      font-size: 17px;
+      padding: 12px 16px;
+    }
+    .go {
+      background: #007b71;
+      color: white;
+      border: none;
+      font-size: 16px;
+      padding: 14px 28px;
+    }
+    .go:hover {
+      background: #00645d;
+    }
+    .tools {
+      margin-top: 18px;
+      flex-wrap: wrap;
+      gap: 10px;
+      color: #476172;
+    }
+    .tools select,
+    .tools input {
+      font-size: 13px;
+      padding: 7px 9px;
+    }
+    .tools input {
+      width: 160px;
+    }
+    .tools label {
+      font-size: 13px;
+    }
+    .tools select:disabled {
+      opacity: 0.5;
+    }
+    h2 {
+      font-size: 19px;
+      margin: 0;
+    }
+    #out {
+      margin-bottom: 28px;
+    }
+    .sub {
+      font-size: 13px;
+      color: #657989;
+    }
+    .examples {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-top: 16px;
+    }
+    .examples button {
+      display: flex;
+      flex-direction: column;
+      text-align: left;
+      padding: 21px;
+      background: white;
+      border-radius: 14px;
+      line-height: 1.9;
+      transition: transform 0.15s;
+    }
+    .examples button:hover {
+      transform: translateY(-3px);
+    }
+    .examples b {
+      width: 100%;
+      font-size: 13px;
+      color: #08756d;
+      display: block;
+      margin-bottom: 12px;
+    }
+    .examples b:after {
+      content: "↗";
+      float: right;
+      font-size: 19px;
+    }
+    .examples span {
+      font-size: 16px;
+      font-weight: 500;
+    }
+    article {
+      margin: 12px 0;
+      padding: 19px 24px;
+    }
+    article p {
+      white-space: pre-wrap;
+      line-height: 1.95;
+      color: #324f63;
+      margin-bottom: 0;
+      overflow-wrap: anywhere;
+    }
+    article strong {
+      font-size: 18px;
+    }
+    code {
+      color: #62788a;
+    }
+    .tag {
+      display: inline-block;
+      background: #e9f6f3;
+      color: #08756d;
+      border-radius: 6px;
+      padding: 3px 9px;
+      font-size: 12px;
+    }
+    .wrap {
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .note {
+      padding: 17px 20px;
+      border-radius: 12px;
+      background: #e4f2f0;
+      margin: 13px 0;
+      overflow-wrap: anywhere;
+    }
+    .error {
+      background: #fff0df;
+      color: #964809;
+    }
+    footer {
+      border-top: 1px solid #dbe3ea;
+      padding: 19px 0;
+      margin: 30px 0;
+    }
+    .summary {
+      margin-bottom: 8px;
+      overflow-wrap: anywhere;
+    }
+    #out:empty {
+      display: none;
+    }
+    button.mini {
+      padding: 5px 11px;
+      font-size: 13px;
+    }
+    @media (max-width: 760px) {
+      main,
+      nav {
+        padding: 0 13px;
+      }
+      nav {
+        height: 60px;
+        gap: 8px;
+      }
+      .brand {
+        font-size: 20px;
+      }
+      nav a {
+        font-size: 12px;
+      }
+      .banner {
+        margin-top: 18px;
+        padding: 24px 18px 55px;
+      }
+      .banner svg {
+        opacity: 0.25;
+        width: 100%;
+      }
+      h1 {
+        font-size: 25px;
+      }
+      .panel {
+        margin: -35px 8px 24px;
+        padding: 14px;
+      }
+      .go {
+        padding: 12px 15px;
+      }
+      .query {
+        font-size: 14px;
+        padding: 14px 9px;
+      }
+      .tools input {
+        width: 100%;
+      }
+      .tools {
+        gap: 8px;
+      }
+      .tools label.right {
+        margin-left: 0;
+      }
+      .examples {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+      .examples button {
+        padding: 14px;
+      }
+      .examples b {
+        margin-bottom: 1px;
+      }
+      article {
+        padding: 15px;
+      }
+      #state {
+        font-size: 11px;
+        padding: 6px;
+      }
+      .row {
+        gap: 8px;
+      }
+    }
+  </style>
+  <header>
+    <nav>
+      <div class="brand">
+        <svg width="31" height="31" viewBox="0 0 32 32">
+          <rect width="32" height="32" rx="8" fill="#007b71" />
+          <path d="M7 24V14h4v10zm7 0V10h4v14zm7 0V6h4v18z" fill="white" /></svg
+        >FinRAG
+      </div>
+      <button id="state" class="right" title="点击重新检查服务">检查中</button
+      ><a href="/docs" target="_blank" rel="noopener">API 文档 ↗</a>
+    </nav>
+  </header>
+  <main>
+    <section class="banner">
+      <svg viewBox="0 0 600 220" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <pattern
+            id="grid"
+            width="36"
+            height="36"
+            patternUnits="userSpaceOnUse"
+          >
+            <path d="M0 36V0H36" fill="none" stroke="#98e1df" opacity=".17" />
+          </pattern>
+          <linearGradient id="fade">
+            <stop stop-color="#103448" />
+            <stop offset="1" stop-color="#103448" stop-opacity="0" />
+          </linearGradient>
+        </defs>
+        <rect width="600" height="220" fill="url(#grid)" />
+        <g id="waves"></g>
+        <path
+          d="M0 152L94 128L170 145L254 84L318 113L406 57L482 85L600 17"
+          stroke="#7cf3d8"
+          fill="none"
+          stroke-width="2"
+        />
+        <g fill="#80f7df">
+          <circle cx="254" cy="84" r="4" />
+          <circle cx="406" cy="57" r="5" />
+          <circle cx="406" cy="57" r="13" opacity=".2" />
+          <circle cx="482" cy="85" r="4" />
+        </g>
+        <rect width="400" height="220" fill="url(#fade)" />
+      </svg>
+      <div>
+        <small>FINRAG &nbsp; / &nbsp; RESEARCH</small>
+        <h1>公司资料检索 · 虚构演示</h1>
+        <p>查找主营业务、产品和经营范围，回到原文核对。</p>
+      </div>
+    </section>
+    <form class="panel" id="form">
+      <div class="row">
+        <input
+          class="query"
+          id="q"
+          aria-label="检索问题"
+          maxlength="200"
+          required
+          placeholder="输入公司名称、产品或行业问题"
+          autocomplete="off"
+        /><button class="go" id="go">检索 ↗</button>
+      </div>
+      <div class="tools">
+        <select id="task" aria-label="查询方式">
+          <option value="ask">AI 筛选</option>
+          <option value="search" selected>仅检索</option>
+        </select>
+        <select id="mode" aria-label="检索算法">
+          <option value="hybrid">混合检索</option>
+          <option value="bm25" selected>BM25 关键词</option>
+        </select>
+        <select id="strategy" aria-label="模型策略">
+          <option value="batch">批量筛选</option>
+          <option value="each">逐条筛选</option>
+        </select>
+        <label
+          >候选数
+          <select id="top">
+            <option>1</option>
+            <option>2</option>
+            <option>3</option>
+            <option>4</option>
+            <option selected>5</option>
+            <option>6</option>
+            <option>7</option>
+            <option>8</option>
+          </select></label
+        >
+        <input
+          class="right"
+          id="company"
+          aria-label="限定公司"
+          placeholder="限定公司（可选）"
+          maxlength="100"
+        />
+      </div>
+    </form>
+    <div id="out" aria-live="polite"></div>
+    <h2>试试这些问题</h2>
+    <div class="examples">
+      <button>
+        <b>行业检索</b><span>哪些公司从事新能源汽车动力电池的研发和生产？</span>
+      </button>
+      <button><b>公司业务</b><span>星桥智造的主营业务是什么？</span></button>
+      <button>
+        <b>产品研究</b><span>哪些公司研发生产3D视觉传感器？</span>
+      </button>
+    </div>
+    <footer class="sub">
+      所有名称、代码和内容均为虚构演示数据，未接入实时行情及定期财报。筛选结果可能遗漏或误选，请核对原文。
+    </footer>
+  </main>
+  <script>
+    const $ = (id) => document.getElementById(id),
+      out = $("out");
+    for (let i = 0; i < 18; i++) {
+      let p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      p.setAttribute(
+        "d",
+        "M0 200 Q170 " +
+          (20 + i * 12) +
+          " 310 " +
+          (135 + i * 4) +
+          " T650 " +
+          (59 + i * 9),
+      );
+      p.setAttribute("fill", "none");
+      p.setAttribute("stroke", "#3fbcae");
+      p.setAttribute("opacity", ".26");
+      $("waves").append(p);
+    }
+    function add(parent, tag, txt, cls = "") {
+      let el = document.createElement(tag);
+      el.className = cls;
+      el.textContent = txt;
+      parent.append(el);
+      return el;
+    }
+    async function health() {
+      const b = $("state");
+      try {
+        const h = await (await fetch("/health")).json();
+        const msg = !h.documents
+          ? "缺少语料"
+          : !h.vectors
+            ? "关键词模式"
+            : !h.model_available
+              ? "未启用本地模型"
+              : !h.names
+                ? "缺少名称表"
+                : "本地服务就绪";
+        b.textContent = msg;
+        b.classList.toggle("warn", msg !== "本地服务就绪");
+        b.title =
+          "点击刷新 · " +
+          h.model +
+          " · " +
+          (h.model_available ? "可用" : "不可用");
+      } catch {
+        b.textContent = "服务离线";
+        b.classList.add("warn");
+      }
+    }
+    $("state").onclick = health;
+    health();
+    $("task").onchange = () => {
+      $("strategy").disabled = $("task").value === "search";
+    };
+    $("task").onchange();
+    document.querySelectorAll(".examples button").forEach(
+      (b) =>
+        (b.onclick = () => {
+          $("q").value = b.lastElementChild.textContent;
+          $("company").value = "";
+          $("q").focus();
+        }),
+    );
+    function show(data, payload) {
+      out.replaceChildren();
+      let row = add(out, "div", "", "row wrap"),
+        docs = data.evidence;
+      add(row, "h2", payload.question, "summary");
+      let save = add(row, "button", "导出 JSON", "mini right");
+      save.onclick = () => {
+        let url = URL.createObjectURL(
+          new Blob(
+            [JSON.stringify({ query: payload, result: data }, null, 2)],
+            { type: "application/json" },
+          ),
+        );
+        let a = document.createElement("a");
+        a.href = url;
+        a.download = "finrag-result.json";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+      };
+      add(
+        out,
+        "div",
+        [
+          payload.mode,
+          payload.strategy || "仅检索",
+          "候选 " + data.candidates + " 条",
+          "返回 " + docs.length + " 条",
+          "检索 " + data.retrieval_ms + " ms",
+          "筛选 " + data.selection_ms + " ms",
+        ].join("　·　"),
+        "sub",
+      );
+      let names = [
+        ...new Set(docs.map((d) => (d.name === "名称待补" ? d.code : d.name))),
+      ];
+      add(
+        out,
+        "div",
+        names.length
+          ? "涉及公司　" + names.join("、") + "。" + data.message
+          : data.message,
+        "note",
+      );
+      for (let d of docs) {
+        let card = add(out, "article", ""),
+          head = add(card, "div", "", "row wrap");
+        add(head, "strong", d.name);
+        add(head, "code", d.code);
+        add(head, "span", d.field, "tag");
+        add(
+          head,
+          "span",
+          "证据 #" +
+            d.id +
+            " · 样例表第 " +
+            d.source_row +
+            " 行 · 偏移 " +
+            d.start,
+          "sub right",
+        );
+        add(card, "p", d.text);
+      }
+    }
+    $("form").onsubmit = async (ev) => {
+      ev.preventDefault();
+      const ask = $("task").value === "ask",
+        company = $("company").value.trim();
+      let payload = {
+        question: $("q").value.trim(),
+        mode: $("mode").value,
+        top: Number($("top").value),
+      };
+      if (!payload.question) {
+        $("q").focus();
+        return;
+      }
+      if (company) payload.company = company;
+      if (ask) payload.strategy = $("strategy").value;
+      $("go").disabled = true;
+      out.replaceChildren();
+      add(
+        out,
+        "div",
+        ask
+          ? "正在检索并筛选证据，首次加载模型需要一些时间…"
+          : "正在检索本地资料…",
+        "note",
+      );
+      try {
+        let resp = await fetch(ask ? "/ask" : "/search", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        let data = await resp.json();
+        if (!resp.ok)
+          throw Error(
+            resp.status +
+              " · " +
+              (Array.isArray(data.detail)
+                ? data.detail.map((d) => d.msg).join("，")
+                : data.detail),
+          );
+        show(data, payload);
+      } catch (e) {
+        out.replaceChildren();
+        add(
+          out,
+          "div",
+          e instanceof TypeError
+            ? "连接失败，请检查 demo.py 服务。"
+            : e.message,
+          "note error",
+        );
+      } finally {
+        $("go").disabled = false;
+        health();
+      }
+    };
+  </script>
+</html>
